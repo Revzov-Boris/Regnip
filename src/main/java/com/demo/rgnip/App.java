@@ -13,8 +13,13 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.Text;
 import javafx.stage.Stage;
+import java.util.Scanner;
 
 public class App extends Application {
+
+    private boolean rightIsRobot = true;
+    // достиг ли робот своей цели
+    private boolean isTargetHere = false;
 
     // ===== 1. ИГРОВЫЕ ОБЪЕКТЫ =====
     private int countForLog = 0;
@@ -25,6 +30,7 @@ public class App extends Application {
     // Линии разделения зон
     // отдёляет панель со счётом от игровой зоны
     private Line panelLine;
+    //отделяют зоны, где можно двигаться ракеткам
     private Line leftZoneLine;
     private Line rightZoneLine;
 
@@ -50,10 +56,11 @@ public class App extends Application {
     private final int HEIGHT = 800;
     private final int PANEL = 50; // размер панели для счёта сверху
     // зона от бокового края, в которой ракетка может двигаться по оси X
-    private final int MOVE_ZONE = 200;
+    private final int MOVE_ZONE = 250;
 
     private Text leftCountGol = new Text(40,35, "0");
     private Text rightCountGol = new Text(WIDTH - 40, 35, "0");
+    private Text speedOfBall = new Text(WIDTH/2, 25, speedString(calculateSpeed(startBallSpeedX, startBallSpeedY)));
 
 
     @Override
@@ -89,10 +96,14 @@ public class App extends Application {
         rightCountGol.setTabSize(35);
         rightCountGol.setFont(Font.font("Arial", FontWeight.BOLD, 30));
 
+        speedOfBall.setFont(Font.font("Arial", FontWeight.BOLD, 26));
+        speedOfBall.setFill(Color.YELLOW);
+
         // ===== ДОБАВЛЯЕМ ОБЪЕКТЫ В КОНТЕЙНЕР =====
         root.getChildren().addAll(leftPaddle, rightPaddle, ball.getCircle(),
                 panelLine, leftZoneLine, rightZoneLine,
-                leftCountGol, rightCountGol);
+                leftCountGol, rightCountGol, speedOfBall);
+
 
         // ===== СОЗДАЕМ СЦЕНУ =====
         Scene scene = new Scene(root, WIDTH, HEIGHT+PANEL, Color.color(0.1, 0.01, 0.23));
@@ -138,7 +149,7 @@ public class App extends Application {
         gameLoop.start();
 
         // ===== ПОКАЗЫВАЕМ ОКНО =====
-        primaryStage.setTitle("Pong Game");
+        primaryStage.setTitle("Regnip Game");
         primaryStage.setScene(scene);
         primaryStage.setResizable(true);  // Фиксированный размер
         primaryStage.show();
@@ -188,13 +199,45 @@ public class App extends Application {
         }
 
         // ----- 4. ОТСКОК ОТ РАКЕТОК -----
+        double deltaSpeedX = 0.3;
+        double newSpeedX;
+        double newSpeedY;
         // Левая ракетка
         if (ball.getCircle().getCenterX() - ball.getCircle().getRadius() <= leftPaddle.getX() + leftPaddle.getWidth() &&
                 ball.getCircle().getCenterX() + ball.getCircle().getRadius() >= leftPaddle.getX() &&
                 ball.getCircle().getCenterY() >= leftPaddle.getY() &&
                 ball.getCircle().getCenterY() <= leftPaddle.getY() + leftPaddle.getHeight()) {
-            ball.setXVel(-ball.getXVel());  // Меняем направление по X
-            ball.getCircle().setCenterX(leftPaddle.getX() + leftPaddle.getWidth() + ball.getCircle().getRadius());
+
+            newSpeedX = -ball.getXVel(); // Меняем направление по X
+            newSpeedY = ball.getYVel();
+            int deltaX = 0;
+            if (dPressed) {
+                newSpeedX += deltaSpeedX;
+                ball.getCircle().setFill(Color.ORANGE);
+                deltaX = 4;
+            } else if (aPressed) {
+                newSpeedX = 0.85 * newSpeedX;
+                ball.getCircle().setFill(Color.BLUE);
+                deltaX = 1;
+            } else {
+                ball.getCircle().setFill(Color.WHITE);
+                newSpeedX = 0.98 * newSpeedX;
+                deltaX = 2;
+            }
+
+            if (Math.abs(newSpeedX) < 0.01) {
+                newSpeedX = 0.01 * (newSpeedX / newSpeedX);
+            }
+
+            if (wPressed) {
+                newSpeedY -= 0.08;
+            } else if (sPressed) {
+                newSpeedY += 0.08;
+            }
+
+            ball.setVelocities(newSpeedX, newSpeedY);
+            ball.getCircle().setCenterX(leftPaddle.getX() + leftPaddle.getWidth() + ball.getCircle().getRadius() + deltaX);
+            isTargetHere = false;
         }
 
         // Правая ракетка
@@ -202,8 +245,33 @@ public class App extends Application {
                 ball.getCircle().getCenterX() - ball.getCircle().getRadius() <= rightPaddle.getX() + rightPaddle.getWidth() &&
                 ball.getCircle().getCenterY() >= rightPaddle.getY() &&
                 ball.getCircle().getCenterY() <= rightPaddle.getY() + rightPaddle.getHeight()) {
-            ball.setXVel(-ball.getXVel());  // Меняем направление по X
-            ball.getCircle().setCenterX(rightPaddle.getX() - ball.getCircle().getRadius());
+            newSpeedX = -ball.getXVel();
+            newSpeedY = ball.getYVel();
+            int deltaX = 0;
+            if (leftPressed) {
+                newSpeedX -= deltaSpeedX;
+                ball.getCircle().setFill(Color.ORANGE);
+                deltaX = 4;
+            } else if (rightPressed) {
+                newSpeedX = 0.85 * newSpeedX;
+                ball.getCircle().setFill(Color.BLUE);
+                deltaX = 1;
+            } else {
+                newSpeedX = 0.98 * newSpeedX;
+                ball.getCircle().setFill(Color.WHITE);
+                deltaX = 2;
+            }
+            if (Math.abs(newSpeedX) < 0.01) {
+                newSpeedX = 0.01 * (newSpeedX / newSpeedX);
+            }
+
+            if (upPressed) {
+                newSpeedY -= 0.08;
+            } else if (downPressed) {
+                newSpeedY += 0.08;
+            }
+            ball.setVelocities(newSpeedX, newSpeedY);  // Меняем направление по X
+            ball.getCircle().setCenterX(rightPaddle.getX() - ball.getCircle().getRadius() - deltaX);
         }
 
         // ----- 5. ГОЛ (ВЫХОД ЗА ЛЕВУЮ/ПРАВУЮ ГРАНИЦУ) -----
@@ -215,9 +283,27 @@ public class App extends Application {
         if (ball.getCircle().getCenterX() + ball.getCircle().getRadius() > WIDTH) {
             // Левый игрок забил
             leftCountGol.setText(String.valueOf(Long.parseLong(leftCountGol.getText()) + 1));
-
             resetBall();
         }
+
+        if (rightIsRobot && !isTargetHere) {
+            double targetY = findTarget();
+            if (targetY < rightPaddle.getY() + ball.getCircle().getRadius()) {
+                upPressed = true;
+            } else {
+                upPressed = false;
+            }
+            if (targetY > rightPaddle.getY() + rightPaddle.getHeight() - ball.getCircle().getRadius()) {
+                downPressed = true;
+            } else {
+                downPressed = false;
+            }
+            if (!downPressed && !upPressed) {
+                isTargetHere = true;
+            }
+        }
+
+        speedOfBall.setText(speedString(calculateSpeed(ball.getXVel(), ball.getYVel())));
     }
 
     // ===== СБРОС МЯЧА В ЦЕНТР =====
@@ -228,7 +314,53 @@ public class App extends Application {
         // Немного рандомизируем начальный угол
         startBallSpeedY = (Math.random() - 0.5) * 4;
         if (startBallSpeedY == 0) startBallSpeedY += 0.1;
-        ball.setVelocities(-ball.getXVel(), startBallSpeedY);
+        ball.setVelocities(startBallSpeedX, startBallSpeedY);
+        ball.getCircle().setFill(Color.WHITE);
+        isTargetHere = false;
+    }
+
+    private double calculateSpeed(double x, double y) {
+        return Math.pow(Math.pow(x, 2) + Math.pow(y, 2), 0.5);
+    }
+
+    private String speedString(double s) {
+        return String.format("%.2f м/с", s);
+    }
+
+    private double findTarget() {
+        double targetY = ball.getCircle().getCenterY(); // куда нужно стремиться, чтобы отбить мяч
+        // сколько мячу лететь до уровня ракетки
+        double timeToFly = (rightPaddle.getX() - ball.getCircle().getCenterX()) / ball.getXVel();
+        // какое расстояние по оси Y успеет преодолеть мяч
+        double lenOfYWay = Math.abs(ball.getYVel()) * timeToFly;
+        // какую дистанцию останется лететь по оси Y после того, как пройдёт все периоды
+        double delta = lenOfYWay % ((HEIGHT - PANEL) * 2);
+        Scanner s = new Scanner(System.in);
+        //s.nextLine();
+        boolean isFlayUp = ball.getYVel() < 0;
+        while (true) {
+            if (delta <= 0) break;
+            if (isFlayUp) {
+                if (targetY - delta < PANEL) {
+                    delta -= (targetY - PANEL);
+                    isFlayUp = false;
+                    targetY = PANEL;
+                } else {
+                    targetY -= delta;
+                    break;
+                }
+            } else {
+                if (targetY + delta > HEIGHT + PANEL) {
+                    delta -= (HEIGHT + PANEL - targetY);
+                    isFlayUp = true;
+                    targetY = HEIGHT + PANEL;
+                } else {
+                    targetY += delta;
+                    break;
+                }
+            }
+        }
+        return targetY;
     }
 
     public static void main(String[] args) {
