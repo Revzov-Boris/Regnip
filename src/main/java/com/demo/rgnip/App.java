@@ -13,34 +13,44 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.Text;
 import javafx.stage.Stage;
-import javafx.scene.control.Label;
-
-import java.nio.file.Files;
 
 public class App extends Application {
 
     // ===== 1. ИГРОВЫЕ ОБЪЕКТЫ =====
+    private int countForLog = 0;
     private Rectangle leftPaddle;   // Левая ракетка
     private Rectangle rightPaddle;  // Правая ракетка
     private Ball ball;
 
+    // Линии разделения зон
+    // отдёляет панель со счётом от игровой зоны
+    private Line panelLine;
+    private Line leftZoneLine;
+    private Line rightZoneLine;
+
     // ===== 2. ФЛАГИ КЛАВИШ =====
     private boolean wPressed = false;
     private boolean sPressed = false;
+    private boolean aPressed = false;
+    private boolean dPressed = false;
+
     private boolean upPressed = false;
     private boolean downPressed = false;
+    private boolean leftPressed = false;
+    private boolean rightPressed = false;
 
     // ===== 3. СКОРОСТИ =====
-    private final double PADDLE_SPEED = 3.5;
+    private double PADDLE_SPEED_Y = 3.5;
+    private double PADDLE_SPEED_X = 2.0;
     private double startBallSpeedX = 1.8;
     private double startBallSpeedY = 2.1;
 
     // ===== 4. РАЗМЕРЫ ИГРОВОЙ ЗОНЫ =====
-    private final int WIDTH = 1000;
-    private final int HEIGHT = 700;
+    private final int WIDTH = 1200;
+    private final int HEIGHT = 800;
     private final int PANEL = 50; // размер панели для счёта сверху
-
-    private Line line = new Line(0, PANEL, WIDTH, PANEL);
+    // зона от бокового края, в которой ракетка может двигаться по оси X
+    private final int MOVE_ZONE = 200;
 
     private Text leftCountGol = new Text(40,35, "0");
     private Text rightCountGol = new Text(WIDTH - 40, 35, "0");
@@ -67,7 +77,11 @@ public class App extends Application {
         ball = new Ball(circle, startBallSpeedX, startBallSpeedY);
 
 
+        panelLine = new Line(0, PANEL, WIDTH, PANEL);
+        leftZoneLine = new Line(MOVE_ZONE, PANEL, MOVE_ZONE, PANEL + HEIGHT);
+        rightZoneLine = new Line(WIDTH - MOVE_ZONE, PANEL, WIDTH - MOVE_ZONE, PANEL + HEIGHT);
 
+        // === СЧЁТ ===
         leftCountGol.setFill(Color.WHITE);
         leftCountGol.setTabSize(35);
         leftCountGol.setFont(Font.font("Arial", FontWeight.BOLD, 30));
@@ -76,7 +90,9 @@ public class App extends Application {
         rightCountGol.setFont(Font.font("Arial", FontWeight.BOLD, 30));
 
         // ===== ДОБАВЛЯЕМ ОБЪЕКТЫ В КОНТЕЙНЕР =====
-        root.getChildren().addAll(leftPaddle, rightPaddle, ball.getCircle(), line, leftCountGol, rightCountGol);
+        root.getChildren().addAll(leftPaddle, rightPaddle, ball.getCircle(),
+                panelLine, leftZoneLine, rightZoneLine,
+                leftCountGol, rightCountGol);
 
         // ===== СОЗДАЕМ СЦЕНУ =====
         Scene scene = new Scene(root, WIDTH, HEIGHT+PANEL, Color.color(0.1, 0.01, 0.23));
@@ -85,20 +101,31 @@ public class App extends Application {
         scene.setOnKeyPressed(event -> {
             KeyCode key = event.getCode();
             switch (key) {
-                case KeyCode.W -> wPressed = true;
-                case KeyCode.S -> sPressed = true;
-                case KeyCode.UP -> upPressed = true;
-                case KeyCode.DOWN -> downPressed = true;
+                case KeyCode.W       -> wPressed = true;
+                case KeyCode.S       -> sPressed = true;
+                case KeyCode.A       -> aPressed = true;
+                case KeyCode.D       -> dPressed = true;
+                case KeyCode.UP      -> upPressed = true;
+                case KeyCode.DOWN    -> downPressed = true;
+                case KeyCode.LEFT    -> leftPressed = true;
+                case KeyCode.RIGHT   -> rightPressed = true;
             }
         });
 
         // ===== ОБРАБОТКА КЛАВИШ (ОТПУСКАНИЕ) =====
         scene.setOnKeyReleased(event -> {
             KeyCode key = event.getCode();
-            if (key == KeyCode.W) wPressed = false;
-            if (key == KeyCode.S) sPressed = false;
-            if (key == KeyCode.UP) upPressed = false;
-            if (key == KeyCode.DOWN) downPressed = false;
+            switch (key) {
+                case KeyCode.W      -> wPressed     = false;
+                case KeyCode.S      -> sPressed     = false;
+                case KeyCode.A      -> aPressed     = false;
+                case KeyCode.D      -> dPressed     = false;
+                case KeyCode.UP     -> upPressed    = false;
+                case KeyCode.DOWN   -> downPressed  = false;
+                case KeyCode.LEFT   -> leftPressed  = false;
+                case KeyCode.RIGHT  -> rightPressed = false;
+            }
+
         });
 
         // ===== ИГРОВОЙ ЦИКЛ (60 FPS) =====
@@ -113,33 +140,48 @@ public class App extends Application {
         // ===== ПОКАЗЫВАЕМ ОКНО =====
         primaryStage.setTitle("Pong Game");
         primaryStage.setScene(scene);
-        primaryStage.setResizable(false);  // Фиксированный размер
+        primaryStage.setResizable(true);  // Фиксированный размер
         primaryStage.show();
     }
 
     // ===== МЕТОД ОБНОВЛЕНИЯ (ВЫЗЫВАЕТСЯ 60 РАЗ В СЕКУНДУ) =====
     private void update() {
-        // ----- 1. ДВИЖЕНИЕ РАКЕТОК -----
+
+//        countForLog++;
+//        if (countForLog % 4 == 0)
+//            System.out.println(String.format("left paddle: x=%s, y=%s\nright paddle: x=%s, y=%s",
+//                    leftPaddle.getX(), leftPaddle.getY(), rightPaddle.getX(), rightPaddle.getY())
+//            );
+
+        // ----- ДВИЖЕНИЕ РАКЕТОК -----
         // Левая ракетка (W/S)
-        if (wPressed && leftPaddle.getY() > PANEL) {
-            leftPaddle.setY(leftPaddle.getY() - PADDLE_SPEED);
-        }
-        if (sPressed && leftPaddle.getY() < HEIGHT + PANEL - leftPaddle.getHeight()) {
-            leftPaddle.setY(leftPaddle.getY() + PADDLE_SPEED);
-        }
+        if (wPressed && leftPaddle.getY() > PANEL)
+            leftPaddle.setY(leftPaddle.getY() - PADDLE_SPEED_Y);
+        if (sPressed && leftPaddle.getY() < HEIGHT + PANEL - leftPaddle.getHeight())
+            leftPaddle.setY(leftPaddle.getY() + PADDLE_SPEED_Y);
+        if (aPressed && leftPaddle.getX() > 10)
+            leftPaddle.setX(leftPaddle.getX() - PADDLE_SPEED_X);
+        if (dPressed && leftPaddle.getX() < MOVE_ZONE)
+            leftPaddle.setX(leftPaddle.getX() + PADDLE_SPEED_X);
+        //TODO сделать базовую физику отскока мяча от ракетки под углом
+        //leftPaddle.setRotate(leftPaddle.getRotate() + 1);
 
         // Правая ракетка (Стрелки)
-        if (upPressed && rightPaddle.getY() > PANEL) {
-            rightPaddle.setY(rightPaddle.getY() - PADDLE_SPEED);
-        }
-        if (downPressed && rightPaddle.getY() < HEIGHT + PANEL - rightPaddle.getHeight()) {
-            rightPaddle.setY(rightPaddle.getY() + PADDLE_SPEED);
-        }
+        if (upPressed && rightPaddle.getY() > PANEL)
+            rightPaddle.setY(rightPaddle.getY() - PADDLE_SPEED_Y);
+        if (downPressed && rightPaddle.getY() < HEIGHT + PANEL - rightPaddle.getHeight())
+            rightPaddle.setY(rightPaddle.getY() + PADDLE_SPEED_Y);
+        if (leftPressed && rightPaddle.getX() > WIDTH - MOVE_ZONE)
+            rightPaddle.setX(rightPaddle.getX() - PADDLE_SPEED_X);
+        if (rightPressed && rightPaddle.getX() < WIDTH - 10)
+            rightPaddle.setX(rightPaddle.getX() + PADDLE_SPEED_X);
+        //TODO сделать базовую физику отскока мяча от ракетки под углом
+        //rightPaddle.setRotate(rightPaddle.getRotate() - 1);
 
-        // ----- 2. ДВИЖЕНИЕ МЯЧА -----
+        // ----- ДВИЖЕНИЕ МЯЧА -----
         ball.changeCoordinates(ball.getXVel(), ball.getYVel());
 
-        // ----- 3. ОТСКОК ОТ ВЕРХНЕЙ/НИЖНЕЙ СТЕНЫ -----
+        // ----- ОТСКОК ОТ ВЕРХНЕЙ/НИЖНЕЙ СТЕНЫ -----
         if (ball.getCircle().getCenterY() - ball.getCircle().getRadius() <= PANEL ||
                 ball.getCircle().getCenterY() + ball.getCircle().getRadius() >= HEIGHT + PANEL) {
             ball.setYVel(-ball.getYVel());  // Меняем направление по Y
