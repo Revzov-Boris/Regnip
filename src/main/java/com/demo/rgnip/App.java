@@ -62,7 +62,7 @@ public class App extends Application {
     private Text rightCountGol = new Text(WIDTH - 40, 35, "0");
     private Text speedOfBall = new Text(WIDTH/2, 25, speedString(calculateSpeed(startBallSpeedX, startBallSpeedY)));
 
-
+    Scene scene;
     @Override
     public void start(Stage primaryStage) {
         // ===== СОЗДАЕМ КОНТЕЙНЕР (Pane) =====
@@ -106,7 +106,7 @@ public class App extends Application {
 
 
         // ===== СОЗДАЕМ СЦЕНУ =====
-        Scene scene = new Scene(root, WIDTH, HEIGHT+PANEL, Color.color(0.1, 0.01, 0.23));
+        scene = new Scene(root, WIDTH, HEIGHT+PANEL, Color.color(0.1, 0.01, 0.23));
 
         // ===== ОБРАБОТКА КЛАВИШ (НАЖАТИЕ) =====
         scene.setOnKeyPressed(event -> {
@@ -274,7 +274,7 @@ public class App extends Application {
             ball.getCircle().setCenterX(rightPaddle.getX() - ball.getCircle().getRadius() - deltaX);
         }
 
-        // ----- 5. ГОЛ (ВЫХОД ЗА ЛЕВУЮ/ПРАВУЮ ГРАНИЦУ) -----
+        // ----- 5. ГОЛ -----
         if (ball.getCircle().getCenterX() - ball.getCircle().getRadius() < 0) {
             // Правый игрок забил
             rightCountGol.setText(String.valueOf(Long.parseLong(rightCountGol.getText()) + 1));
@@ -288,12 +288,12 @@ public class App extends Application {
 
         if (rightIsRobot && !isTargetHere) {
             double targetY = findTarget();
-            if (targetY < rightPaddle.getY() + ball.getCircle().getRadius()) {
+            if (targetY < rightPaddle.getY() + 2*ball.getCircle().getRadius() && rightPaddle.getY() > PANEL) {
                 upPressed = true;
             } else {
                 upPressed = false;
             }
-            if (targetY > rightPaddle.getY() + rightPaddle.getHeight() - ball.getCircle().getRadius()) {
+            if (targetY > rightPaddle.getY() + rightPaddle.getHeight() - 2*ball.getCircle().getRadius() && rightPaddle.getY() < PANEL + HEIGHT) {
                 downPressed = true;
             } else {
                 downPressed = false;
