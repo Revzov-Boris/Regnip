@@ -1,5 +1,6 @@
 package com.demo.rgnip;
 
+import com.demo.rgnip.enums.GameMode;
 import javafx.animation.AnimationTimer;
 import javafx.application.Application;
 import javafx.scene.Scene;
@@ -13,9 +14,29 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.Text;
 import javafx.stage.Stage;
-import java.util.Scanner;
+import javafx.scene.media.AudioClip;
+import java.util.Random;
+import static com.demo.rgnip.enums.GameMode.*;
 
 public class App extends Application {
+    public static Random random = new Random();
+
+    // начинаем с нормального режима
+    private GameMode gameMode = GRAVITATION;
+
+    // общее время игры
+    private double gameTime = 0;
+    // время для игры в обычном режиме
+    private double normaPeriod;
+    // время игры в модифицированном
+    private double modePeriod;
+    // время, в которое нужно переключить режим
+    private double timeToNextMode;
+
+    private final double MIN_TIME_IN_NORMAL = 60.0;
+    private final double MAX_TIME_IN_NORMAL = 80.0;
+    private final double MIN_TIME_IN_MODE = 30.0;
+    private final double MAX_TIME_IN_MODE = 40.0;
 
     private boolean rightIsRobot = true;
     // достиг ли робот своей цели
@@ -51,6 +72,9 @@ public class App extends Application {
     private double startBallSpeedX = 1.8;
     private double startBallSpeedY = 2.1;
 
+    private double gravitationSpeed = 0.0;
+    private final double GRAVITATION_BOOST = 0.03;
+
     // ===== 4. РАЗМЕРЫ ИГРОВОЙ ЗОНЫ =====
     private final int WIDTH = 1200;
     private final int HEIGHT = 800;
@@ -61,6 +85,10 @@ public class App extends Application {
     private Text leftCountGol = new Text(40,35, "0");
     private Text rightCountGol = new Text(WIDTH - 40, 35, "0");
     private Text speedOfBall = new Text(WIDTH/2, 25, speedString(calculateSpeed(startBallSpeedX, startBallSpeedY)));
+
+
+    AudioClip audioShot;
+    AudioClip softShot;
 
     Scene scene;
     @Override
@@ -98,6 +126,9 @@ public class App extends Application {
 
         speedOfBall.setFont(Font.font("Arial", FontWeight.BOLD, 26));
         speedOfBall.setFill(Color.YELLOW);
+
+        normaPeriod = random.nextDouble(MIN_TIME_IN_NORMAL, MAX_TIME_IN_NORMAL);
+        timeToNextMode = normaPeriod;
 
         // ===== ДОБАВЛЯЕМ ОБЪЕКТЫ В КОНТЕЙНЕР =====
         root.getChildren().addAll(leftPaddle, rightPaddle, ball.getCircle(),
@@ -139,6 +170,8 @@ public class App extends Application {
 
         });
 
+        audioShot = new AudioClip(getClass().getResource("/audio/shot.wav").toExternalForm());
+        softShot = new AudioClip(getClass().getResource("/audio/softshot2.wav").toExternalForm());
         // ===== ИГРОВОЙ ЦИКЛ (60 FPS) =====
         AnimationTimer gameLoop = new AnimationTimer() {
             @Override
@@ -163,6 +196,35 @@ public class App extends Application {
 //            System.out.println(String.format("left paddle: x=%s, y=%s\nright paddle: x=%s, y=%s",
 //                    leftPaddle.getX(), leftPaddle.getY(), rightPaddle.getX(), rightPaddle.getY())
 //            );
+
+        gameTime += 1.0 / 60;
+        if (gameTime >= timeToNextMode) {
+            if (gameMode.equals(NORMAL)) {
+                timeToNextMode += random.nextDouble(MIN_TIME_IN_MODE, MAX_TIME_IN_MODE);
+                gameMode = GameMode.values()[random.nextInt(1, values().length)];
+                if (gameMode == NINJA) {
+                    rightPaddle.setFill(scene.getFill());
+                    leftPaddle.setFill(scene.getFill());
+                } else if (gameMode == GRAVITATION) {
+                    gravitationSpeed = 2.0;
+                }
+            } else {
+                if (gameMode == NINJA) {
+                    rightPaddle.setFill(Color.WHITE);
+                    leftPaddle.setFill(Color.WHITE);
+                } else if (gameMode == GRAVITATION) {
+                    gravitationSpeed = 0;
+                }
+                gameMode = NORMAL;
+                timeToNextMode += random.nextDouble(MIN_TIME_IN_NORMAL, MAX_TIME_IN_NORMAL);
+            }
+            System.out.println("НОВЫЙ РЕЖИМ: " + gameMode);
+        }
+
+
+        if (gameMode == GRAVITATION) {
+            ball.setYVel(ball.getYVel() + GRAVITATION_BOOST);
+        }
 
         // ----- ДВИЖЕНИЕ РАКЕТОК -----
         // Левая ракетка (W/S)
@@ -207,7 +269,7 @@ public class App extends Application {
                 ball.getCircle().getCenterX() + ball.getCircle().getRadius() >= leftPaddle.getX() &&
                 ball.getCircle().getCenterY() >= leftPaddle.getY() &&
                 ball.getCircle().getCenterY() <= leftPaddle.getY() + leftPaddle.getHeight()) {
-
+            softShot.play();
             newSpeedX = -ball.getXVel(); // Меняем направление по X
             newSpeedY = ball.getYVel();
             int deltaX = 0;
@@ -245,6 +307,7 @@ public class App extends Application {
                 ball.getCircle().getCenterX() - ball.getCircle().getRadius() <= rightPaddle.getX() + rightPaddle.getWidth() &&
                 ball.getCircle().getCenterY() >= rightPaddle.getY() &&
                 ball.getCircle().getCenterY() <= rightPaddle.getY() + rightPaddle.getHeight()) {
+            softShot.play();
             newSpeedX = -ball.getXVel();
             newSpeedY = ball.getYVel();
             int deltaX = 0;
@@ -335,8 +398,6 @@ public class App extends Application {
         double lenOfYWay = Math.abs(ball.getYVel()) * timeToFly;
         // какую дистанцию останется лететь по оси Y после того, как пройдёт все периоды
         double delta = lenOfYWay % ((HEIGHT - PANEL) * 2);
-        Scanner s = new Scanner(System.in);
-        //s.nextLine();
         boolean isFlayUp = ball.getYVel() < 0;
         while (true) {
             if (delta <= 0) break;
