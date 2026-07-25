@@ -22,7 +22,7 @@ public class App extends Application {
     public static Random random = new Random();
 
     // начинаем с нормального режима
-    private GameMode gameMode = GRAVITATION;
+    private GameMode gameMode = NORMAL;
 
     // общее время игры
     private double gameTime = 0;
@@ -34,11 +34,11 @@ public class App extends Application {
     private double timeToNextMode;
 
     private final double MIN_TIME_IN_NORMAL = 60.0;
-    private final double MAX_TIME_IN_NORMAL = 80.0;
-    private final double MIN_TIME_IN_MODE = 30.0;
-    private final double MAX_TIME_IN_MODE = 40.0;
+    private final double MAX_TIME_IN_NORMAL = 90.0;
+    private final double MIN_TIME_IN_MODE = 35.0;
+    private final double MAX_TIME_IN_MODE = 45.0;
 
-    private boolean rightIsRobot = true;
+    private boolean rightIsRobot = false;
     // достиг ли робот своей цели
     private boolean isTargetHere = false;
 
@@ -71,8 +71,8 @@ public class App extends Application {
     private double PADDLE_SPEED_X = 2.0;
     private double startBallSpeedX = 1.8;
     private double startBallSpeedY = 2.1;
+    private double deltaBall = 0.1; // изменение скорости по Y при контакте с движущейся ракеткой
 
-    private double gravitationSpeed = 0.0;
     private final double GRAVITATION_BOOST = 0.03;
 
     // ===== 4. РАЗМЕРЫ ИГРОВОЙ ЗОНЫ =====
@@ -205,15 +205,11 @@ public class App extends Application {
                 if (gameMode == NINJA) {
                     rightPaddle.setFill(scene.getFill());
                     leftPaddle.setFill(scene.getFill());
-                } else if (gameMode == GRAVITATION) {
-                    gravitationSpeed = 2.0;
                 }
             } else {
                 if (gameMode == NINJA) {
                     rightPaddle.setFill(Color.WHITE);
                     leftPaddle.setFill(Color.WHITE);
-                } else if (gameMode == GRAVITATION) {
-                    gravitationSpeed = 0;
                 }
                 gameMode = NORMAL;
                 timeToNextMode += random.nextDouble(MIN_TIME_IN_NORMAL, MAX_TIME_IN_NORMAL);
@@ -234,10 +230,8 @@ public class App extends Application {
             leftPaddle.setY(leftPaddle.getY() + PADDLE_SPEED_Y);
         if (aPressed && leftPaddle.getX() > 10)
             leftPaddle.setX(leftPaddle.getX() - PADDLE_SPEED_X);
-        if (dPressed && leftPaddle.getX() < MOVE_ZONE)
+        if (dPressed && leftPaddle.getX() < MOVE_ZONE - leftPaddle.getWidth())
             leftPaddle.setX(leftPaddle.getX() + PADDLE_SPEED_X);
-        //TODO сделать базовую физику отскока мяча от ракетки под углом
-        //leftPaddle.setRotate(leftPaddle.getRotate() + 1);
 
         // Правая ракетка (Стрелки)
         if (upPressed && rightPaddle.getY() > PANEL)
@@ -249,7 +243,6 @@ public class App extends Application {
         if (rightPressed && rightPaddle.getX() < WIDTH - 10)
             rightPaddle.setX(rightPaddle.getX() + PADDLE_SPEED_X);
         //TODO сделать базовую физику отскока мяча от ракетки под углом
-        //rightPaddle.setRotate(rightPaddle.getRotate() - 1);
 
         // ----- ДВИЖЕНИЕ МЯЧА -----
         ball.changeCoordinates(ball.getXVel(), ball.getYVel());
@@ -292,9 +285,9 @@ public class App extends Application {
             }
 
             if (wPressed) {
-                newSpeedY -= 0.08;
+                newSpeedY -= deltaBall;
             } else if (sPressed) {
-                newSpeedY += 0.08;
+                newSpeedY += deltaBall;
             }
 
             ball.setVelocities(newSpeedX, newSpeedY);
@@ -329,9 +322,9 @@ public class App extends Application {
             }
 
             if (upPressed) {
-                newSpeedY -= 0.08;
+                newSpeedY -= deltaBall;
             } else if (downPressed) {
-                newSpeedY += 0.08;
+                newSpeedY += deltaBall;
             }
             ball.setVelocities(newSpeedX, newSpeedY);  // Меняем направление по X
             ball.getCircle().setCenterX(rightPaddle.getX() - ball.getCircle().getRadius() - deltaX);
