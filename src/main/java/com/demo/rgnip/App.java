@@ -38,7 +38,7 @@ public class App extends Application {
     private final double MIN_TIME_IN_MODE = 35.0;
     private final double MAX_TIME_IN_MODE = 45.0;
 
-    private boolean rightIsRobot = false;
+    private boolean rightIsRobot = true;
     // достиг ли робот своей цели
     private boolean isTargetHere = false;
 
@@ -87,8 +87,8 @@ public class App extends Application {
     private Text speedOfBall = new Text(WIDTH/2, 25, speedString(calculateSpeed(startBallSpeedX, startBallSpeedY)));
 
 
-    AudioClip audioShot;
-    AudioClip softShot;
+    AudioClip stenaShot;
+    AudioClip backetShot;
 
     Scene scene;
     @Override
@@ -170,8 +170,8 @@ public class App extends Application {
 
         });
 
-        audioShot = new AudioClip(getClass().getResource("/audio/shot.wav").toExternalForm());
-        softShot = new AudioClip(getClass().getResource("/audio/softshot2.wav").toExternalForm());
+        stenaShot = new AudioClip(getClass().getResource("/audio/elektroshot.wav").toExternalForm());
+        backetShot = new AudioClip(getClass().getResource("/audio/shortshot.wav").toExternalForm());
         // ===== ИГРОВОЙ ЦИКЛ (60 FPS) =====
         AnimationTimer gameLoop = new AnimationTimer() {
             @Override
@@ -250,6 +250,7 @@ public class App extends Application {
         // ----- ОТСКОК ОТ ВЕРХНЕЙ/НИЖНЕЙ СТЕНЫ -----
         if (ball.getCircle().getCenterY() - ball.getCircle().getRadius() <= PANEL ||
                 ball.getCircle().getCenterY() + ball.getCircle().getRadius() >= HEIGHT + PANEL) {
+            stenaShot.play();
             ball.setYVel(-ball.getYVel());  // Меняем направление по Y
         }
 
@@ -262,7 +263,7 @@ public class App extends Application {
                 ball.getCircle().getCenterX() + ball.getCircle().getRadius() >= leftPaddle.getX() &&
                 ball.getCircle().getCenterY() >= leftPaddle.getY() &&
                 ball.getCircle().getCenterY() <= leftPaddle.getY() + leftPaddle.getHeight()) {
-            softShot.play();
+            backetShot.play();
             newSpeedX = -ball.getXVel(); // Меняем направление по X
             newSpeedY = ball.getYVel();
             int deltaX = 0;
@@ -300,7 +301,7 @@ public class App extends Application {
                 ball.getCircle().getCenterX() - ball.getCircle().getRadius() <= rightPaddle.getX() + rightPaddle.getWidth() &&
                 ball.getCircle().getCenterY() >= rightPaddle.getY() &&
                 ball.getCircle().getCenterY() <= rightPaddle.getY() + rightPaddle.getHeight()) {
-            softShot.play();
+            backetShot.play();
             newSpeedX = -ball.getXVel();
             newSpeedY = ball.getYVel();
             int deltaX = 0;
