@@ -82,6 +82,10 @@ public class App extends Application {
     // зона от бокового края, в которой ракетка может двигаться по оси X
     private final int MOVE_ZONE = 250;
 
+    // Размеры ракеток
+    private final int PADDLE_HEIGHT = 100;
+    private final int PADDLE_WIDTH = 20;
+
     private Text leftCountGol = new Text(40,35, "0");
     private Text rightCountGol = new Text(WIDTH - 40, 35, "0");
     private Text speedOfBall = new Text(WIDTH/2, 25, speedString(calculateSpeed(startBallSpeedX, startBallSpeedY)));
@@ -97,11 +101,11 @@ public class App extends Application {
         Pane root = new Pane();
 
         // ===== СОЗДАЕМ РАКЕТКИ =====
-        leftPaddle = new Rectangle(20, 100, Color.WHITE);
+        leftPaddle = new Rectangle(PADDLE_WIDTH, PADDLE_HEIGHT, Color.WHITE);
         leftPaddle.setX(30);
         leftPaddle.setY(HEIGHT / 2 - 50);
 
-        rightPaddle = new Rectangle(20, 100, Color.WHITE);
+        rightPaddle = new Rectangle(PADDLE_WIDTH, PADDLE_HEIGHT, Color.WHITE);
         rightPaddle.setX(WIDTH - 50);
         rightPaddle.setY(HEIGHT / 2 - 50);
 
@@ -205,11 +209,17 @@ public class App extends Application {
                 if (gameMode == NINJA) {
                     rightPaddle.setFill(scene.getFill());
                     leftPaddle.setFill(scene.getFill());
+                } else if (gameMode.equals(ACCURACY)) {
+                    leftPaddle.setHeight(20);
+                    rightPaddle.setHeight(20);
                 }
             } else {
                 if (gameMode == NINJA) {
                     rightPaddle.setFill(Color.WHITE);
                     leftPaddle.setFill(Color.WHITE);
+                } else if (gameMode.equals(ACCURACY)) {
+                    leftPaddle.setHeight(PADDLE_HEIGHT);
+                    rightPaddle.setHeight(PADDLE_HEIGHT);
                 }
                 gameMode = NORMAL;
                 timeToNextMode += random.nextDouble(MIN_TIME_IN_NORMAL, MAX_TIME_IN_NORMAL);
