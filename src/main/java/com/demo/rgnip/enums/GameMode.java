@@ -4,8 +4,12 @@ public enum GameMode {
     NORMAL ("Обычный"),
     NINJA("Ниндзя"),
     GRAVITATION("Гравитация"),
-    ACCURACY("Точность");
+    ACCURACY("Точность"),
+    RUSKOLBUS("Расколбас");
+
+    private String name;
 
     GameMode(String str) {
+        name = str;
     }
 }

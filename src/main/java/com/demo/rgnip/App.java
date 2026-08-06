@@ -94,7 +94,10 @@ public class App extends Application {
     AudioClip stenaShot;
     AudioClip backetShot;
 
+    boolean wasTouch = false;
+
     Scene scene;
+
     @Override
     public void start(Stage primaryStage) {
         // ===== СОЗДАЕМ КОНТЕЙНЕР (Pane) =====
@@ -176,6 +179,8 @@ public class App extends Application {
 
         stenaShot = new AudioClip(getClass().getResource("/audio/elektroshot.wav").toExternalForm());
         backetShot = new AudioClip(getClass().getResource("/audio/shortshot.wav").toExternalForm());
+
+        resetBall();
         // ===== ИГРОВОЙ ЦИКЛ (60 FPS) =====
         AnimationTimer gameLoop = new AnimationTimer() {
             @Override
@@ -230,12 +235,35 @@ public class App extends Application {
 
         if (gameMode == GRAVITATION) {
             ball.setYVel(ball.getYVel() + GRAVITATION_BOOST);
+        } else if (gameMode == RUSKOLBUS) {
+            if (countForLog % 10 == 0) scene.setFill(Color.color(random.nextDouble(), random.nextDouble(), random.nextDouble()));
+            double newPos = leftPaddle.getY() + Math.sin(gameTime * 5) * 1.8;
+            if (newPos < PANEL) {
+                newPos = PANEL;
+            } else if (newPos + PADDLE_HEIGHT > PANEL + HEIGHT) {
+                newPos = PANEL + HEIGHT - PADDLE_HEIGHT;
+            }
+            leftPaddle.setY(newPos);
+
+            newPos = rightPaddle.getY() + Math.sin(gameTime * 5) * 1.8;
+            if (newPos < PANEL) {
+                newPos = PANEL;
+            } else if (newPos + PADDLE_HEIGHT > PANEL + HEIGHT) {
+                newPos = PANEL + HEIGHT - PADDLE_HEIGHT;
+            }
+            rightPaddle.setY(newPos);
         }
 
         // ----- ДВИЖЕНИЕ РАКЕТОК -----
         // Левая ракетка (W/S)
-        if (wPressed && leftPaddle.getY() > PANEL)
-            leftPaddle.setY(leftPaddle.getY() - PADDLE_SPEED_Y);
+        if (wPressed && leftPaddle.getY() > PANEL) {
+            double newPos = leftPaddle.getY() - PADDLE_SPEED_Y;
+            if (newPos < PANEL) {
+                newPos = PANEL;
+            }
+            leftPaddle.setY(newPos);
+        }
+
         if (sPressed && leftPaddle.getY() < HEIGHT + PANEL - leftPaddle.getHeight())
             leftPaddle.setY(leftPaddle.getY() + PADDLE_SPEED_Y);
         if (aPressed && leftPaddle.getX() > 10)
@@ -262,6 +290,7 @@ public class App extends Application {
                 ball.getCircle().getCenterY() + ball.getCircle().getRadius() >= HEIGHT + PANEL) {
             stenaShot.play();
             ball.setYVel(-ball.getYVel());  // Меняем направление по Y
+            wasTouch = true;
         }
 
         // ----- 4. ОТСКОК ОТ РАКЕТОК -----
@@ -292,7 +321,7 @@ public class App extends Application {
             }
 
             if (Math.abs(newSpeedX) < 0.01) {
-                newSpeedX = 0.01 * (newSpeedX / newSpeedX);
+                newSpeedX = 0.01 * (newSpeedX / Math.abs(newSpeedX));
             }
 
             if (wPressed) {
@@ -304,6 +333,7 @@ public class App extends Application {
             ball.setVelocities(newSpeedX, newSpeedY);
             ball.getCircle().setCenterX(leftPaddle.getX() + leftPaddle.getWidth() + ball.getCircle().getRadius() + deltaX);
             isTargetHere = false;
+            wasTouch = true;
         }
 
         // Правая ракетка
@@ -329,7 +359,7 @@ public class App extends Application {
                 deltaX = 2;
             }
             if (Math.abs(newSpeedX) < 0.01) {
-                newSpeedX = 0.01 * (newSpeedX / newSpeedX);
+                newSpeedX = 0.01 * (newSpeedX / Math.abs(newSpeedX));
             }
 
             if (upPressed) {
@@ -370,7 +400,9 @@ public class App extends Application {
             }
         }
 
-        speedOfBall.setText(speedString(calculateSpeed(ball.getXVel(), ball.getYVel())));
+        if (wasTouch || gameMode == GRAVITATION) {
+            speedOfBall.setText(speedString(calculateSpeed(ball.getXVel(), ball.getYVel())));
+        }
     }
 
     // ===== СБРОС МЯЧА В ЦЕНТР =====
