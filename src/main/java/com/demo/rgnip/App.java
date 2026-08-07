@@ -23,6 +23,7 @@ public class App extends Application {
 
     // начинаем с нормального режима
     private GameMode gameMode = NORMAL;
+    private GameMode nextGameMode = GameMode.values()[random.nextInt(1, values().length)];
 
     // общее время игры
     private double gameTime = 0;
@@ -69,11 +70,11 @@ public class App extends Application {
     // ===== 3. СКОРОСТИ =====
     private double PADDLE_SPEED_Y = 3.5;
     private double PADDLE_SPEED_X = 2.0;
-    private double startBallSpeedX = 1.8;
+    private double startBallSpeedX = 2.5;
     private double startBallSpeedY = 2.1;
     private double deltaBall = 0.1; // изменение скорости по Y при контакте с движущейся ракеткой
 
-    private final double GRAVITATION_BOOST = 0.03;
+    private final double GRAVITATION_BOOST = 0.035;
 
     // ===== 4. РАЗМЕРЫ ИГРОВОЙ ЗОНЫ =====
     private final int WIDTH = 1200;
@@ -90,6 +91,10 @@ public class App extends Application {
     private Text rightCountGol = new Text(WIDTH - 40, 35, "0");
     private Text speedOfBall = new Text(WIDTH/2, 25, speedString(calculateSpeed(startBallSpeedX, startBallSpeedY)));
 
+    // Информация о смене режима
+    private boolean showWarning = false;
+    private boolean wasStartToShow = false;
+    private Text changeModeWarning;
 
     AudioClip stenaShot;
     AudioClip backetShot;
@@ -131,6 +136,14 @@ public class App extends Application {
         rightCountGol.setTabSize(35);
         rightCountGol.setFont(Font.font("Arial", FontWeight.BOLD, 30));
 
+        //
+        changeModeWarning = new Text("Смена режима");
+        changeModeWarning.setFill(Color.YELLOW);
+        changeModeWarning.setFont(Font.font("Arial", FontWeight.BOLD, 40));
+        changeModeWarning.setX(WIDTH / 3);
+        changeModeWarning.setY(HEIGHT / 2);
+        changeModeWarning.setVisible(false);
+
         speedOfBall.setFont(Font.font("Arial", FontWeight.BOLD, 26));
         speedOfBall.setFill(Color.YELLOW);
 
@@ -140,7 +153,7 @@ public class App extends Application {
         // ===== ДОБАВЛЯЕМ ОБЪЕКТЫ В КОНТЕЙНЕР =====
         root.getChildren().addAll(leftPaddle, rightPaddle, ball.getCircle(),
                 panelLine, leftZoneLine, rightZoneLine,
-                leftCountGol, rightCountGol, speedOfBall);
+                leftCountGol, rightCountGol, speedOfBall, changeModeWarning);
 
 
         // ===== СОЗДАЕМ СЦЕНУ =====
@@ -193,24 +206,32 @@ public class App extends Application {
         // ===== ПОКАЗЫВАЕМ ОКНО =====
         primaryStage.setTitle("Regnip Game");
         primaryStage.setScene(scene);
-        primaryStage.setResizable(true);  // Фиксированный размер
+        primaryStage.setResizable(false);  // Фиксированный размер
         primaryStage.show();
     }
 
     // ===== МЕТОД ОБНОВЛЕНИЯ (ВЫЗЫВАЕТСЯ 60 РАЗ В СЕКУНДУ) =====
     private void update() {
-
-//        countForLog++;
-//        if (countForLog % 4 == 0)
-//            System.out.println(String.format("left paddle: x=%s, y=%s\nright paddle: x=%s, y=%s",
-//                    leftPaddle.getX(), leftPaddle.getY(), rightPaddle.getX(), rightPaddle.getY())
-//            );
-
+        countForLog++;
         gameTime += 1.0 / 60;
+
+        if (!wasStartToShow && (timeToNextMode - gameTime <= 3.0)) {
+            wasStartToShow = true;
+            showWarning = true;
+            changeModeWarning.setText("РЕЖИМ\n" + nextGameMode.getRusName());
+            changeModeWarning.setVisible(true);
+        }
+
         if (gameTime >= timeToNextMode) {
+            // отключаем надпись
+            changeModeWarning.setVisible(false);
+            showWarning = false;
+            wasStartToShow = false;
+
             if (gameMode.equals(NORMAL)) {
                 timeToNextMode += random.nextDouble(MIN_TIME_IN_MODE, MAX_TIME_IN_MODE);
-                gameMode = GameMode.values()[random.nextInt(1, values().length)];
+                gameMode = nextGameMode;
+                nextGameMode = NORMAL;
                 if (gameMode == NINJA) {
                     rightPaddle.setFill(scene.getFill());
                     leftPaddle.setFill(scene.getFill());
@@ -226,7 +247,8 @@ public class App extends Application {
                     leftPaddle.setHeight(PADDLE_HEIGHT);
                     rightPaddle.setHeight(PADDLE_HEIGHT);
                 }
-                gameMode = NORMAL;
+                gameMode = nextGameMode;
+                nextGameMode = GameMode.values()[random.nextInt(1, values().length)];
                 timeToNextMode += random.nextDouble(MIN_TIME_IN_NORMAL, MAX_TIME_IN_NORMAL);
             }
             System.out.println("НОВЫЙ РЕЖИМ: " + gameMode);

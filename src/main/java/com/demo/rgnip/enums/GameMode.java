@@ -12,4 +12,8 @@ public enum GameMode {
     GameMode(String str) {
         name = str;
     }
+
+    public String getRusName() {
+        return name;
+    }
 }
