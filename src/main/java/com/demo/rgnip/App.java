@@ -42,6 +42,10 @@ public class App extends Application {
     private boolean rightIsRobot = true;
     // достиг ли робот своей цели
     private boolean isTargetHere = false;
+    // определена координата, к которой нужно стремиться роботу
+    private boolean isTargetCalculated = false;
+    // координата по Y, к которой должен стремиться робот
+    private double targetYForRobot;
 
     // ===== 1. ИГРОВЫЕ ОБЪЕКТЫ =====
     private int countForLog = 0;
@@ -74,7 +78,7 @@ public class App extends Application {
     private double startBallSpeedY = 2.1;
     private double deltaBall = 0.1; // изменение скорости по Y при контакте с движущейся ракеткой
 
-    private final double GRAVITATION_BOOST = 0.035;
+    private final double GRAVITATION_BOOST = 0.045;
 
     // ===== 4. РАЗМЕРЫ ИГРОВОЙ ЗОНЫ =====
     private final int WIDTH = 1200;
@@ -238,6 +242,10 @@ public class App extends Application {
                 } else if (gameMode.equals(ACCURACY)) {
                     leftPaddle.setHeight(20);
                     rightPaddle.setHeight(20);
+                    if (ball.getXVel() > 0) {
+                        isTargetHere = false;
+                        isTargetCalculated = false;
+                    }
                 }
             } else {
                 if (gameMode == NINJA) {
@@ -246,6 +254,8 @@ public class App extends Application {
                 } else if (gameMode.equals(ACCURACY)) {
                     leftPaddle.setHeight(PADDLE_HEIGHT);
                     rightPaddle.setHeight(PADDLE_HEIGHT);
+                } else if (gameMode.equals(RUSKOLBUS)) {
+                    scene.setFill(Color.color(0.1, 0.01, 0.23));
                 }
                 gameMode = nextGameMode;
                 nextGameMode = GameMode.values()[random.nextInt(1, values().length)];
@@ -257,6 +267,10 @@ public class App extends Application {
 
         if (gameMode == GRAVITATION) {
             ball.setYVel(ball.getYVel() + GRAVITATION_BOOST);
+            if (ball.getXVel() > 0) {
+                isTargetHere = false;
+                isTargetCalculated = false;
+            }
         } else if (gameMode == RUSKOLBUS) {
             if (countForLog % 10 == 0) scene.setFill(Color.color(random.nextDouble(), random.nextDouble(), random.nextDouble()));
             double newPos = leftPaddle.getY() + Math.sin(gameTime * 5) * 1.8;
@@ -302,14 +316,18 @@ public class App extends Application {
             rightPaddle.setX(rightPaddle.getX() - PADDLE_SPEED_X);
         if (rightPressed && rightPaddle.getX() < WIDTH - 10)
             rightPaddle.setX(rightPaddle.getX() + PADDLE_SPEED_X);
-        //TODO сделать базовую физику отскока мяча от ракетки под углом
 
         // ----- ДВИЖЕНИЕ МЯЧА -----
         ball.changeCoordinates(ball.getXVel(), ball.getYVel());
 
         // ----- ОТСКОК ОТ ВЕРХНЕЙ/НИЖНЕЙ СТЕНЫ -----
-        if (ball.getCircle().getCenterY() - ball.getCircle().getRadius() <= PANEL ||
-                ball.getCircle().getCenterY() + ball.getCircle().getRadius() >= HEIGHT + PANEL) {
+        if (ball.getCircle().getCenterY() - ball.getCircle().getRadius() <= PANEL) {
+            ball.getCircle().setCenterY(PANEL + ball.getCircle().getRadius());
+            stenaShot.play();
+            ball.setYVel(-ball.getYVel());  // Меняем направление по Y
+            wasTouch = true;
+        } else if (ball.getCircle().getCenterY() + ball.getCircle().getRadius() >= HEIGHT + PANEL) {
+            ball.getCircle().setCenterY(PANEL + HEIGHT - ball.getCircle().getRadius());
             stenaShot.play();
             ball.setYVel(-ball.getYVel());  // Меняем направление по Y
             wasTouch = true;
@@ -355,6 +373,7 @@ public class App extends Application {
             ball.setVelocities(newSpeedX, newSpeedY);
             ball.getCircle().setCenterX(leftPaddle.getX() + leftPaddle.getWidth() + ball.getCircle().getRadius() + deltaX);
             isTargetHere = false;
+            isTargetCalculated = false;
             wasTouch = true;
         }
 
@@ -406,13 +425,16 @@ public class App extends Application {
         }
 
         if (rightIsRobot && !isTargetHere) {
-            double targetY = findTarget();
-            if (targetY < rightPaddle.getY() + 2*ball.getCircle().getRadius() && rightPaddle.getY() > PANEL) {
+            if (!isTargetCalculated) {
+                targetYForRobot = findTarget();
+                isTargetCalculated = true;
+            }
+            if (targetYForRobot < rightPaddle.getY() + 2*ball.getCircle().getRadius() && rightPaddle.getY() > PANEL) {
                 upPressed = true;
             } else {
                 upPressed = false;
             }
-            if (targetY > rightPaddle.getY() + rightPaddle.getHeight() - 2*ball.getCircle().getRadius() && rightPaddle.getY() < PANEL + HEIGHT) {
+            if (targetYForRobot > rightPaddle.getY() + rightPaddle.getHeight() - 2*ball.getCircle().getRadius() && rightPaddle.getY() < PANEL + HEIGHT) {
                 downPressed = true;
             } else {
                 downPressed = false;
@@ -437,7 +459,10 @@ public class App extends Application {
         if (startBallSpeedY == 0) startBallSpeedY += 0.1;
         ball.setVelocities(startBallSpeedX, startBallSpeedY);
         ball.getCircle().setFill(Color.WHITE);
-        isTargetHere = false;
+        if (ball.getXVel() > 0) {
+            isTargetHere = false;
+            isTargetCalculated = false;
+        }
     }
 
     private double calculateSpeed(double x, double y) {
