@@ -49,8 +49,8 @@ public class App extends Application {
 
     // ===== 1. ИГРОВЫЕ ОБЪЕКТЫ =====
     private int countForLog = 0;
-    private Rectangle leftPaddle;   // Левая ракетка
-    private Rectangle rightPaddle;  // Правая ракетка
+    private Paddle leftPaddle;   // Левая ракетка
+    private Paddle rightPaddle;  // Правая ракетка
     private Ball ball;
 
     // Линии разделения зон
@@ -113,11 +113,11 @@ public class App extends Application {
         Pane root = new Pane();
 
         // ===== СОЗДАЕМ РАКЕТКИ =====
-        leftPaddle = new Rectangle(PADDLE_WIDTH, PADDLE_HEIGHT, Color.WHITE);
+        leftPaddle = new Paddle(new Rectangle(PADDLE_WIDTH, PADDLE_HEIGHT, Color.WHITE), 0, 0);
         leftPaddle.setX(30);
         leftPaddle.setY(HEIGHT / 2 - 50);
 
-        rightPaddle = new Rectangle(PADDLE_WIDTH, PADDLE_HEIGHT, Color.WHITE);
+        rightPaddle = new Paddle(new Rectangle(PADDLE_WIDTH, PADDLE_HEIGHT, Color.WHITE), 0, 0);
         rightPaddle.setX(WIDTH - 50);
         rightPaddle.setY(HEIGHT / 2 - 50);
 
@@ -155,7 +155,7 @@ public class App extends Application {
         timeToNextMode = normaPeriod;
 
         // ===== ДОБАВЛЯЕМ ОБЪЕКТЫ В КОНТЕЙНЕР =====
-        root.getChildren().addAll(leftPaddle, rightPaddle, ball.getCircle(),
+        root.getChildren().addAll(leftPaddle.getRectangle(), rightPaddle.getRectangle(), ball.getCircle(),
                 panelLine, leftZoneLine, rightZoneLine,
                 leftCountGol, rightCountGol, speedOfBall, changeModeWarning);
 
@@ -237,11 +237,11 @@ public class App extends Application {
                 gameMode = nextGameMode;
                 nextGameMode = NORMAL;
                 if (gameMode == NINJA) {
-                    rightPaddle.setFill(scene.getFill());
-                    leftPaddle.setFill(scene.getFill());
+                    rightPaddle.getRectangle().setFill(scene.getFill());
+                    leftPaddle.getRectangle().setFill(scene.getFill());
                 } else if (gameMode.equals(ACCURACY)) {
-                    leftPaddle.setHeight(20);
-                    rightPaddle.setHeight(20);
+                    leftPaddle.getRectangle().setHeight(20);
+                    rightPaddle.getRectangle().setHeight(20);
                     if (ball.getXVel() > 0) {
                         isTargetHere = false;
                         isTargetCalculated = false;
@@ -249,11 +249,11 @@ public class App extends Application {
                 }
             } else {
                 if (gameMode == NINJA) {
-                    rightPaddle.setFill(Color.WHITE);
-                    leftPaddle.setFill(Color.WHITE);
+                    rightPaddle.getRectangle().setFill(Color.WHITE);
+                    leftPaddle.getRectangle().setFill(Color.WHITE);
                 } else if (gameMode.equals(ACCURACY)) {
-                    leftPaddle.setHeight(PADDLE_HEIGHT);
-                    rightPaddle.setHeight(PADDLE_HEIGHT);
+                    leftPaddle.getRectangle().setHeight(PADDLE_HEIGHT);
+                    rightPaddle.getRectangle().setHeight(PADDLE_HEIGHT);
                 } else if (gameMode.equals(RUSKOLBUS)) {
                     scene.setFill(Color.color(0.1, 0.01, 0.23));
                 }
@@ -273,7 +273,7 @@ public class App extends Application {
             }
         } else if (gameMode == RUSKOLBUS) {
             if (countForLog % 10 == 0) scene.setFill(Color.color(random.nextDouble(), random.nextDouble(), random.nextDouble()));
-            double newPos = leftPaddle.getY() + Math.sin(gameTime * 5) * 1.8;
+            double newPos = leftPaddle.getRectangle().getY() + Math.sin(gameTime * 5) * 1.8;
             if (newPos < PANEL) {
                 newPos = PANEL;
             } else if (newPos + PADDLE_HEIGHT > PANEL + HEIGHT) {
@@ -281,7 +281,7 @@ public class App extends Application {
             }
             leftPaddle.setY(newPos);
 
-            newPos = rightPaddle.getY() + Math.sin(gameTime * 5) * 1.8;
+            newPos = rightPaddle.getRectangle().getY() + Math.sin(gameTime * 5) * 1.8;
             if (newPos < PANEL) {
                 newPos = PANEL;
             } else if (newPos + PADDLE_HEIGHT > PANEL + HEIGHT) {
@@ -292,26 +292,26 @@ public class App extends Application {
 
         // ----- ДВИЖЕНИЕ РАКЕТОК -----
         // Левая ракетка (W/S)
-        if (wPressed && leftPaddle.getY() > PANEL) {
-            double newPos = leftPaddle.getY() - PADDLE_SPEED_Y;
+        if (wPressed && leftPaddle.getRectangle().getY() > PANEL) {
+            double newPos = leftPaddle.getRectangle().getY() - PADDLE_SPEED_Y;
             if (newPos < PANEL) {
                 newPos = PANEL;
             }
             leftPaddle.setY(newPos);
         }
 
-        if (sPressed && leftPaddle.getY() < HEIGHT + PANEL - leftPaddle.getHeight())
-            leftPaddle.setY(leftPaddle.getY() + PADDLE_SPEED_Y);
+        if (sPressed && leftPaddle.getRectangle().getY() < HEIGHT + PANEL - leftPaddle.getRectangle().getHeight())
+            leftPaddle.setY(leftPaddle.getRectangle().getY() + PADDLE_SPEED_Y);
         if (aPressed && leftPaddle.getX() > 10)
             leftPaddle.setX(leftPaddle.getX() - PADDLE_SPEED_X);
-        if (dPressed && leftPaddle.getX() < MOVE_ZONE - leftPaddle.getWidth())
+        if (dPressed && leftPaddle.getX() < MOVE_ZONE - leftPaddle.getRectangle().getWidth())
             leftPaddle.setX(leftPaddle.getX() + PADDLE_SPEED_X);
 
         // Правая ракетка (Стрелки)
-        if (upPressed && rightPaddle.getY() > PANEL)
-            rightPaddle.setY(rightPaddle.getY() - PADDLE_SPEED_Y);
-        if (downPressed && rightPaddle.getY() < HEIGHT + PANEL - rightPaddle.getHeight())
-            rightPaddle.setY(rightPaddle.getY() + PADDLE_SPEED_Y);
+        if (upPressed && rightPaddle.getRectangle().getY() > PANEL)
+            rightPaddle.setY(rightPaddle.getRectangle().getY() - PADDLE_SPEED_Y);
+        if (downPressed && rightPaddle.getRectangle().getY() < HEIGHT + PANEL - rightPaddle.getRectangle().getHeight())
+            rightPaddle.setY(rightPaddle.getRectangle().getY() + PADDLE_SPEED_Y);
         if (leftPressed && rightPaddle.getX() > WIDTH - MOVE_ZONE)
             rightPaddle.setX(rightPaddle.getX() - PADDLE_SPEED_X);
         if (rightPressed && rightPaddle.getX() < WIDTH - 10)
@@ -338,10 +338,10 @@ public class App extends Application {
         double newSpeedX;
         double newSpeedY;
         // Левая ракетка
-        if (ball.getCircle().getCenterX() - ball.getCircle().getRadius() <= leftPaddle.getX() + leftPaddle.getWidth() &&
+        if (ball.getCircle().getCenterX() - ball.getCircle().getRadius() <= leftPaddle.getX() + leftPaddle.getRectangle().getWidth() &&
                 ball.getCircle().getCenterX() + ball.getCircle().getRadius() >= leftPaddle.getX() &&
-                ball.getCircle().getCenterY() >= leftPaddle.getY() &&
-                ball.getCircle().getCenterY() <= leftPaddle.getY() + leftPaddle.getHeight()) {
+                ball.getCircle().getCenterY() >= leftPaddle.getRectangle().getY() &&
+                ball.getCircle().getCenterY() <= leftPaddle.getRectangle().getY() + leftPaddle.getRectangle().getHeight()) {
             backetShot.play();
             newSpeedX = -ball.getXVel(); // Меняем направление по X
             newSpeedY = ball.getYVel();
@@ -371,7 +371,7 @@ public class App extends Application {
             }
 
             ball.setVelocities(newSpeedX, newSpeedY);
-            ball.getCircle().setCenterX(leftPaddle.getX() + leftPaddle.getWidth() + ball.getCircle().getRadius() + deltaX);
+            ball.getCircle().setCenterX(leftPaddle.getX() + leftPaddle.getRectangle().getWidth() + ball.getCircle().getRadius() + deltaX);
             isTargetHere = false;
             isTargetCalculated = false;
             wasTouch = true;
@@ -379,9 +379,9 @@ public class App extends Application {
 
         // Правая ракетка
         if (ball.getCircle().getCenterX() + ball.getCircle().getRadius() >= rightPaddle.getX() &&
-                ball.getCircle().getCenterX() - ball.getCircle().getRadius() <= rightPaddle.getX() + rightPaddle.getWidth() &&
-                ball.getCircle().getCenterY() >= rightPaddle.getY() &&
-                ball.getCircle().getCenterY() <= rightPaddle.getY() + rightPaddle.getHeight()) {
+                ball.getCircle().getCenterX() - ball.getCircle().getRadius() <= rightPaddle.getX() + rightPaddle.getRectangle().getWidth() &&
+                ball.getCircle().getCenterY() >= rightPaddle.getRectangle().getY() &&
+                ball.getCircle().getCenterY() <= rightPaddle.getRectangle().getY() + rightPaddle.getRectangle().getHeight()) {
             backetShot.play();
             newSpeedX = -ball.getXVel();
             newSpeedY = ball.getYVel();
@@ -429,12 +429,12 @@ public class App extends Application {
                 targetYForRobot = findTarget();
                 isTargetCalculated = true;
             }
-            if (targetYForRobot < rightPaddle.getY() + 2*ball.getCircle().getRadius() && rightPaddle.getY() > PANEL) {
+            if (targetYForRobot < rightPaddle.getRectangle().getY() + 2*ball.getCircle().getRadius() && rightPaddle.getRectangle().getY() > PANEL) {
                 upPressed = true;
             } else {
                 upPressed = false;
             }
-            if (targetYForRobot > rightPaddle.getY() + rightPaddle.getHeight() - 2*ball.getCircle().getRadius() && rightPaddle.getY() < PANEL + HEIGHT) {
+            if (targetYForRobot > rightPaddle.getRectangle().getY() + rightPaddle.getRectangle().getHeight() - 2*ball.getCircle().getRadius() && rightPaddle.getY() < PANEL + HEIGHT) {
                 downPressed = true;
             } else {
                 downPressed = false;
