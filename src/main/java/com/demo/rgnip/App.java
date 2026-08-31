@@ -273,49 +273,53 @@ public class App extends Application {
             }
         } else if (gameMode == RUSKOLBUS) {
             if (countForLog % 10 == 0) scene.setFill(Color.color(random.nextDouble(), random.nextDouble(), random.nextDouble()));
-            double newPos = leftPaddle.getRectangle().getY() + Math.sin(gameTime * 5) * 1.8;
-            if (newPos < PANEL) {
-                newPos = PANEL;
-            } else if (newPos + PADDLE_HEIGHT > PANEL + HEIGHT) {
-                newPos = PANEL + HEIGHT - PADDLE_HEIGHT;
-            }
-            leftPaddle.setY(newPos);
-
-            newPos = rightPaddle.getRectangle().getY() + Math.sin(gameTime * 5) * 1.8;
-            if (newPos < PANEL) {
-                newPos = PANEL;
-            } else if (newPos + PADDLE_HEIGHT > PANEL + HEIGHT) {
-                newPos = PANEL + HEIGHT - PADDLE_HEIGHT;
-            }
-            rightPaddle.setY(newPos);
+            leftPaddle.changeVelocities(0, Math.sin(gameTime * 5) * 1.8);
+            rightPaddle.changeVelocities(0, Math.sin(gameTime * 5) * 1.8);
         }
 
         // ----- ДВИЖЕНИЕ РАКЕТОК -----
         // Левая ракетка (W/S)
-        if (wPressed && leftPaddle.getRectangle().getY() > PANEL) {
-            double newPos = leftPaddle.getRectangle().getY() - PADDLE_SPEED_Y;
-            if (newPos < PANEL) {
-                newPos = PANEL;
-            }
-            leftPaddle.setY(newPos);
-        }
+        if (wPressed)
+            leftPaddle.changeVelocities(0, -PADDLE_SPEED_Y);
+        if (sPressed)
+            leftPaddle.changeVelocities(0, PADDLE_SPEED_Y);
+        if (aPressed)
+            leftPaddle.changeVelocities(-PADDLE_SPEED_X, 0);
+        if (dPressed)
+            leftPaddle.changeVelocities(PADDLE_SPEED_X, 0);
 
-        if (sPressed && leftPaddle.getRectangle().getY() < HEIGHT + PANEL - leftPaddle.getRectangle().getHeight())
-            leftPaddle.setY(leftPaddle.getRectangle().getY() + PADDLE_SPEED_Y);
-        if (aPressed && leftPaddle.getX() > 10)
-            leftPaddle.setX(leftPaddle.getX() - PADDLE_SPEED_X);
-        if (dPressed && leftPaddle.getX() < MOVE_ZONE - leftPaddle.getRectangle().getWidth())
-            leftPaddle.setX(leftPaddle.getX() + PADDLE_SPEED_X);
+        if (leftPaddle.newRightX() > MOVE_ZONE)
+            leftPaddle.changeVelocities(-(leftPaddle.newRightX() - MOVE_ZONE), 0);
+        else if (leftPaddle.newLeftX() < 0)
+            leftPaddle.changeVelocities(-leftPaddle.newLeftX(), 0);
+
+        if (leftPaddle.newTopY() < PANEL)
+            leftPaddle.changeVelocities(0, (PANEL - leftPaddle.newTopY()));
+        else if (leftPaddle.newDownY() > PANEL + HEIGHT)
+            leftPaddle.changeVelocities(0, -(leftPaddle.newDownY() - (PANEL + HEIGHT)));
+        leftPaddle.justMove();
 
         // Правая ракетка (Стрелки)
-        if (upPressed && rightPaddle.getRectangle().getY() > PANEL)
-            rightPaddle.setY(rightPaddle.getRectangle().getY() - PADDLE_SPEED_Y);
-        if (downPressed && rightPaddle.getRectangle().getY() < HEIGHT + PANEL - rightPaddle.getRectangle().getHeight())
-            rightPaddle.setY(rightPaddle.getRectangle().getY() + PADDLE_SPEED_Y);
-        if (leftPressed && rightPaddle.getX() > WIDTH - MOVE_ZONE)
-            rightPaddle.setX(rightPaddle.getX() - PADDLE_SPEED_X);
-        if (rightPressed && rightPaddle.getX() < WIDTH - 10)
-            rightPaddle.setX(rightPaddle.getX() + PADDLE_SPEED_X);
+        if (upPressed)
+            rightPaddle.changeVelocities(0, -PADDLE_SPEED_Y);
+        if (downPressed)
+            rightPaddle.changeVelocities(0, PADDLE_SPEED_Y);
+        if (leftPressed)
+            rightPaddle.changeVelocities(-PADDLE_SPEED_X, 0);
+        if (rightPressed)
+            rightPaddle.changeVelocities(PADDLE_SPEED_X, 0);
+
+        if (rightPaddle.newLeftX() < WIDTH - MOVE_ZONE)
+            rightPaddle.changeVelocities(((WIDTH - MOVE_ZONE) - rightPaddle.newLeftX()), 0);
+        else if (rightPaddle.newRightX() > WIDTH)
+            rightPaddle.changeVelocities(-(rightPaddle.newRightX() - WIDTH), 0);
+
+        if (rightPaddle.newTopY() < PANEL)
+            rightPaddle.changeVelocities(0, (PANEL - rightPaddle.newTopY()));
+        else if (rightPaddle.newDownY() > PANEL + HEIGHT)
+            rightPaddle.changeVelocities(0, -(rightPaddle.newDownY() - (PANEL + HEIGHT)));
+
+        rightPaddle.justMove();
 
         // ----- ДВИЖЕНИЕ МЯЧА -----
         ball.changeCoordinates(ball.getXVel(), ball.getYVel());
@@ -346,11 +350,11 @@ public class App extends Application {
             newSpeedX = -ball.getXVel(); // Меняем направление по X
             newSpeedY = ball.getYVel();
             int deltaX = 0;
-            if (dPressed) {
+            if (leftPaddle.getXVel() > 0) {
                 newSpeedX += deltaSpeedX;
                 ball.getCircle().setFill(Color.ORANGE);
                 deltaX = 4;
-            } else if (aPressed) {
+            } else if (leftPaddle.getXVel() < 0) {
                 newSpeedX = 0.85 * newSpeedX;
                 ball.getCircle().setFill(Color.BLUE);
                 deltaX = 1;
@@ -386,11 +390,11 @@ public class App extends Application {
             newSpeedX = -ball.getXVel();
             newSpeedY = ball.getYVel();
             int deltaX = 0;
-            if (leftPressed) {
+            if (rightPaddle.getXVel() < 0) {
                 newSpeedX -= deltaSpeedX;
                 ball.getCircle().setFill(Color.ORANGE);
                 deltaX = 4;
-            } else if (rightPressed) {
+            } else if (rightPaddle.getXVel() > 0) {
                 newSpeedX = 0.85 * newSpeedX;
                 ball.getCircle().setFill(Color.BLUE);
                 deltaX = 1;
@@ -412,6 +416,9 @@ public class App extends Application {
             ball.getCircle().setCenterX(rightPaddle.getX() - ball.getCircle().getRadius() - deltaX);
         }
 
+        // сброс скоростей
+        leftPaddle.setVelocities(0, 0);
+        rightPaddle.setVelocities(0, 0);
         // ----- 5. ГОЛ -----
         if (ball.getCircle().getCenterX() - ball.getCircle().getRadius() < 0) {
             // Правый игрок забил

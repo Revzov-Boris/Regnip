@@ -27,7 +27,24 @@ public class Paddle {
         return rectangle.getY();
     }
 
+    public double newRightX() {
+        return getX() + xVel + rectangle.getWidth();
+    }
+
+    public double newLeftX() {
+        return getX() + xVel;
+    }
+
+    public double newTopY() {
+        return getY() + yVel;
+    }
+
+    public double newDownY() {
+        return getY() + yVel + rectangle.getHeight();
+    }
+
     public void changeVelocities(double x, double y) {
+
         xVel += x;
         yVel += y;
     }
